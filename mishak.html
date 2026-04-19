@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="he">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>משחק אוצר מילים - שואה לתקומה</title>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;700;800;900&family=Frank+Ruhl+Libre:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:          #c2dff0;
+  --bg2:         #afd3eb;
+  --surface:     #daeef8;
+  --card:        rgba(255,255,255,0.82);
+  --card-hover:  rgba(255,255,255,0.96);
+  --blue-dark:   #0a3a72;
+  --blue:        #1056a8;
+  --blue-mid:    #1e72cc;
+  --blue-light:  #5ba3dc;
+  --border:      rgba(10,58,114,0.18);
+  --border-str:  rgba(10,58,114,0.32);
+  --text:        #0a1e3a;
+  --muted:       #2a4a70;
+  --success:     #0f6a30;
+  --success-bg:  rgba(15,106,48,0.1);
+  --success-bd:  #3aaa66;
+  --error:       #a02020;
+  --error-bg:    rgba(160,32,32,0.08);
+  --error-bd:    #cc6060;
+  --rose:        #822040;
+  --rose-bg:     rgba(130,32,64,0.1);
+  --gold:        #7a5200;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: linear-gradient(160deg, #b8daf0 0%, #cce8f5 40%, #b0d4ec 100%);
+  background-attachment: fixed;
+  color: var(--text);
+  font-family: 'Heebo', 'Arial Hebrew', sans-serif;
+  min-height: 100vh;
+  direction: rtl;
+}
+
+/* Subtle wave pattern on bg */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.07;
+  background-image:
+    radial-gradient(circle at 20% 30%, white 0%, transparent 50%),
+    radial-gradient(circle at 80% 70%, white 0%, transparent 50%);
+}
+
+/* Flag stripes */
+.stripe { height: 12px; background: var(--blue-dark); }
+.stripe-bot { position: fixed; bottom: 0; width: 100%; z-index: 100; }
+
+.wrap {
+  position: relative;
+  z-index: 1;
+  max-width: 1380px;
+  margin: 0 auto;
+  padding: 28px 36px 90px;
+}
+
+/* Header */
+header {
+  text-align: center;
+  padding: 30px 0 22px;
+  margin-bottom: 34px;
+}
+.h-label {
+  font-family: 'Heebo', sans-serif;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 5px;
+  color: var(--blue-dark);
+  text-transform: uppercase;
+  margin-bottom: 10px;
+  opacity: 0.7;
+}
+.h-title {
+  font-family: 'Frank Ruhl Libre', serif;
+  font-size: clamp(2.2rem, 4vw, 3.4rem);
+  font-weight: 900;
+  color: var(--blue-dark);
+  line-height: 1.1;
+  margin-bottom: 10px;
+  text-shadow: 0 2px 8px rgba(10,58,114,0.12);
+}
+.h-sub {
+  font-family: 'Heebo', sans-serif;
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--blue);
+}
+.h-rule {
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--blue-dark), transparent);
+  max-width: 500px;
+  margin: 18px auto 0;
+  opacity: 0.3;
+}
+.h-author {
+  font-family: 'Heebo', sans-serif;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--blue-dark);
+  opacity: 0.65;
+  margin-top: 10px;
+}
+.h-star {
+  font-size: 1rem;
+  letter-spacing: 10px;
+  color: var(--blue-dark);
+  opacity: 0.35;
+  margin-top: 12px;
+}
+
+/* Nav */
+.nav {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  margin-bottom: 32px;
+  flex-wrap: wrap;
+}
+.tab {
+  padding: 14px 34px;
+  border-radius: 50px;
+  font-family: 'Heebo', sans-serif;
+  font-size: 1.05rem;
+  font-weight: 800;
+  cursor: pointer;
+  border: 2.5px solid var(--border-str);
+  background: var(--card);
+  color: var(--muted);
+  transition: all 0.25s ease;
+  backdrop-filter: blur(4px);
+}
+.tab:hover { border-color: var(--blue); color: var(--blue-dark); background: var(--card-hover); }
+.tab.on {
+  background: var(--blue-dark);
+  border-color: var(--blue-dark);
+  color: white;
+  box-shadow: 0 4px 18px rgba(10,58,114,0.3);
+}
+
+/* Section */
+.section { display: none; }
+.section.show { display: block; animation: up 0.35s ease; }
+@keyframes up {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: none; }
+}
+
+.sec-head { text-align: center; margin-bottom: 22px; }
+.sec-title {
+  font-family: 'Frank Ruhl Libre', serif;
+  font-size: clamp(1.4rem, 2.4vw, 2rem);
+  font-weight: 900;
+  color: var(--blue-dark);
+  margin-bottom: 10px;
+}
+.sec-instr {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--blue);
+  background: rgba(255,255,255,0.55);
+  display: inline-block;
+  padding: 8px 22px;
+  border-radius: 50px;
+  border: 1.5px solid var(--border);
+  backdrop-filter: blur(4px);
+}
+
+/* Score bar */
+.score-bar {
+  display: flex;
+  justify-content: center;
+  gap: 36px;
+  padding: 14px 32px;
+  background: var(--card);
+  border-radius: 16px;
+  border: 1.5px solid var(--border-str);
+  margin: 0 auto 26px;
+  max-width: 460px;
+  box-shadow: 0 3px 14px rgba(10,58,114,0.1);
+  backdrop-filter: blur(6px);
+}
+.sc { text-align: center; }
+.sc-n {
+  font-family: 'Frank Ruhl Libre', serif;
+  font-size: 2.2rem;
+  font-weight: 900;
+  color: var(--blue-dark);
+  line-height: 1;
+  transition: transform 0.2s;
+}
+.sc-n.bump { transform: scale(1.5); color: var(--success); }
+.sc-lbl { font-size: 0.78rem; font-weight: 800; color: var(--muted); margin-top: 2px; letter-spacing: 0.5px; }
+
+/* Matching layout */
+.match-grid {
+  display: grid;
+  grid-template-columns: 1fr 44px 1fr;
+  gap: 0 14px;
+  max-width: 1000px;
+  margin: 0 auto;
+  align-items: start;
+}
+.col-top {
+  text-align: center;
+  font-size: 0.72rem;
+  letter-spacing: 4px;
+  color: var(--blue-dark);
+  margin-bottom: 12px;
+  text-transform: uppercase;
+  font-weight: 800;
+  opacity: 0.6;
+}
+.col-cards { display: flex; flex-direction: column; gap: 11px; }
+
+.dots-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 36px;
+}
+.dot {
+  width: 9px; height: 9px;
+  border-radius: 50%;
+  background: rgba(10,58,114,0.2);
+  margin: calc((62px - 9px)/2) 0;
+  flex-shrink: 0;
+  transition: all 0.4s ease;
+}
+.dot.lit { background: var(--success); box-shadow: 0 0 8px var(--success-bd); }
+
+/* Word cards */
+.card {
+  padding: 16px 24px;
+  background: var(--card);
+  border: 2.5px solid var(--border);
+  border-radius: 14px;
+  font-family: 'Heebo', sans-serif;
+  font-size: clamp(1.15rem, 1.8vw, 1.45rem);
+  font-weight: 800;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.22s ease;
+  min-height: 62px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 8px rgba(10,58,114,0.07);
+  backdrop-filter: blur(4px);
+}
+.card:hover:not(.matched):not(.error) {
+  border-color: var(--blue);
+  background: var(--card-hover);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(10,58,114,0.18);
+}
+.card.sel {
+  border-color: var(--blue-dark);
+  background: rgba(255,255,255,0.97);
+  box-shadow: 0 0 0 3.5px rgba(10,58,114,0.3);
+}
+.card.matched {
+  border-color: var(--success-bd);
+  background: var(--success-bg);
+  color: var(--success);
+  pointer-events: none;
+  animation: popIn 0.4s cubic-bezier(0.34,1.56,0.64,1);
+}
+@keyframes popIn {
+  0%   { transform: scale(1); }
+  50%  { transform: scale(1.09); }
+  100% { transform: scale(1); }
+}
+.card.error {
+  border-color: var(--error-bd);
+  background: var(--error-bg);
+  animation: shake 0.42s ease;
+}
+@keyframes shake {
+  0%,100% { transform: translateX(0); }
+  20%     { transform: translateX(-9px); }
+  40%     { transform: translateX(7px); }
+  60%     { transform: translateX(-5px); }
+  80%     { transform: translateX(3px); }
+}
+
+/* Pool */
+.pool {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 11px;
+  justify-content: center;
+  padding: 22px;
+  background: rgba(255,255,255,0.55);
+  border-radius: 18px;
+  border: 1.5px solid var(--border-str);
+  min-height: 80px;
+  margin-bottom: 22px;
+  backdrop-filter: blur(4px);
+}
+.pword {
+  padding: 11px 22px;
+  background: var(--card);
+  border: 2.5px solid var(--border);
+  border-radius: 10px;
+  font-family: 'Heebo', sans-serif;
+  font-size: clamp(1.05rem, 1.6vw, 1.28rem);
+  font-weight: 800;
+  cursor: pointer;
+  transition: all 0.22s ease;
+  user-select: none;
+  box-shadow: 0 2px 6px rgba(10,58,114,0.06);
+}
+.pword:hover:not(.gone) {
+  border-color: var(--blue);
+  background: var(--card-hover);
+  transform: translateY(-3px);
+  box-shadow: 0 7px 20px rgba(10,58,114,0.16);
+}
+.pword.psel {
+  border-color: var(--blue-dark);
+  background: white;
+  box-shadow: 0 0 0 3.5px rgba(10,58,114,0.28);
+}
+.pword.gone { opacity: 0.18; pointer-events: none; }
+
+/* Cat boxes */
+.cats { display: grid; grid-template-columns: repeat(3,1fr); gap: 18px; }
+@media (max-width: 680px) { .cats { grid-template-columns: 1fr; } }
+
+.catbox {
+  background: var(--card);
+  border-radius: 18px;
+  padding: 22px 18px;
+  border: 2px solid var(--border);
+  cursor: pointer;
+  transition: all 0.25s ease;
+  min-height: 200px;
+  box-shadow: 0 3px 12px rgba(10,58,114,0.07);
+  backdrop-filter: blur(4px);
+}
+.catbox:hover { transform: translateY(-3px); box-shadow: 0 10px 28px rgba(10,58,114,0.14); }
+.catbox.ring { box-shadow: 0 0 0 3.5px var(--blue-dark); border-color: var(--blue-dark); }
+
+.cb-loss { border-top: 5px solid var(--rose); }
+.cb-res  { border-top: 5px solid var(--blue-dark); }
+.cb-hope { border-top: 5px solid #0f6a30; }
+
+.cb-icon { font-size: 2rem; text-align: center; display: block; margin-bottom: 8px; }
+.cb-title {
+  font-family: 'Frank Ruhl Libre', serif;
+  font-size: 1.05rem;
+  font-weight: 900;
+  text-align: center;
+  margin-bottom: 14px;
+  line-height: 1.4;
+}
+.cb-loss .cb-title { color: var(--rose); }
+.cb-res  .cb-title { color: var(--blue-dark); }
+.cb-hope .cb-title { color: #0f6a30; }
+
+.chips { display: flex; flex-wrap: wrap; gap: 7px; justify-content: center; }
+.chip {
+  padding: 7px 15px;
+  border-radius: 8px;
+  font-family: 'Heebo', sans-serif;
+  font-size: 0.98rem;
+  font-weight: 800;
+  animation: chipPop 0.4s cubic-bezier(0.34,1.56,0.64,1);
+}
+@keyframes chipPop {
+  from { opacity: 0; transform: scale(0.5); }
+  to   { opacity: 1; transform: scale(1); }
+}
+.cb-loss .chip { background: var(--rose-bg); color: var(--rose); }
+.cb-res  .chip { background: rgba(10,58,114,0.1); color: var(--blue-dark); }
+.cb-hope .chip { background: rgba(15,106,48,0.1); color: #0f6a30; }
+.chip.wrong { background: var(--error-bg); color: var(--error); animation: shake 0.4s ease; }
+
+/* Feedback */
+.feedback {
+  display: none;
+  text-align: center;
+  padding: 24px 30px;
+  border-radius: 16px;
+  margin-top: 26px;
+  font-family: 'Heebo', sans-serif;
+  font-size: 1.15rem;
+  font-weight: 800;
+  animation: up 0.4s ease;
+  backdrop-filter: blur(6px);
+}
+.feedback.show { display: block; }
+.fb-great { background: rgba(255,255,255,0.85); border: 2px solid var(--success-bd); color: var(--success); }
+.fb-good  { background: rgba(255,255,255,0.85); border: 2px solid var(--blue-mid); color: var(--blue-dark); }
+.fb-ok    { background: rgba(255,255,255,0.85); border: 2px solid #d4a020; color: var(--gold); }
+
+.reset-btn {
+  display: inline-block;
+  margin-top: 12px;
+  padding: 10px 28px;
+  background: transparent;
+  border: 2.5px solid currentColor;
+  border-radius: 50px;
+  font-family: 'Heebo', sans-serif;
+  font-size: 1rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: all 0.25s ease;
+  color: inherit;
+}
+.reset-btn:hover { opacity: 0.75; }
+</style>
+</head>
+<body>
+
+<div class="stripe"></div>
+<div class="stripe stripe-bot"></div>
+
+<div class="wrap">
+  <header>
+    <div class="h-title">תְּקוּמָה, חֹסֶן וְתִקְוָה</div>
+    <div class="h-sub">הַעֲשָׁרַת אוֹצַר מִלִּים</div>
+    <div class="h-rule"></div>
+    <div class="h-author">יוצרת הפעילות: יעל נזר</div>
+    <div class="h-star">✡ ✡ ✡</div>
+  </header>
+
+  <nav class="nav">
+    <button class="tab on" id="t0" onclick="show(0)">חלק א - נרדפות</button>
+    <button class="tab"    id="t1" onclick="show(1)">חלק ב - ניגודיות</button>
+    <button class="tab"    id="t2" onclick="show(2)">חלק ג - היכללות</button>
+  </nav>
+
+  <!-- PART 1 -->
+  <div class="section show" id="s0">
+    <div class="sec-head">
+      <div class="sec-title">נרדפות - מילים בעלות משמעות דומה</div>
+      <div class="sec-instr">לחצו על מילה בעמודה הימנית, ואז על המילה הנרדפת לה בעמודה השמאלית</div>
+    </div>
+    <div class="score-bar">
+      <div class="sc"><div class="sc-n" id="syn-n">0</div><div class="sc-lbl">נכון</div></div>
+      <div class="sc"><div class="sc-n" id="syn-e">0</div><div class="sc-lbl">שגיאות</div></div>
+      <div class="sc"><div class="sc-n">8</div><div class="sc-lbl">זוגות</div></div>
+    </div>
+    <div class="match-grid" id="syn-grid"></div>
+    <div class="feedback" id="syn-fb"></div>
+  </div>
+
+  <!-- PART 2 -->
+  <div class="section" id="s1">
+    <div class="sec-head">
+      <div class="sec-title">ניגודיות - מילים בעלות משמעות הפוכה</div>
+      <div class="sec-instr">לחצו על מילה בעמודה הימנית, ואז על המילה הניגודית לה בעמודה השמאלית</div>
+    </div>
+    <div class="score-bar">
+      <div class="sc"><div class="sc-n" id="ant-n">0</div><div class="sc-lbl">נכון</div></div>
+      <div class="sc"><div class="sc-n" id="ant-e">0</div><div class="sc-lbl">שגיאות</div></div>
+      <div class="sc"><div class="sc-n">6</div><div class="sc-lbl">זוגות</div></div>
+    </div>
+    <div class="match-grid" id="ant-grid"></div>
+    <div class="feedback" id="ant-fb"></div>
+  </div>
+
+  <!-- PART 3 -->
+  <div class="section" id="s2">
+    <div class="sec-head">
+      <div class="sec-title">היכללות - מיינו כל מילה לקבוצה המתאימה לה</div>
+      <div class="sec-instr">לחצו על מילה מהמאגר, ואז לחצו על קבוצת המילים שאליה היא שייכת</div>
+    </div>
+    <div class="score-bar">
+      <div class="sc"><div class="sc-n" id="cat-n">0</div><div class="sc-lbl">נכון</div></div>
+      <div class="sc"><div class="sc-n" id="cat-e">0</div><div class="sc-lbl">שגיאות</div></div>
+      <div class="sc"><div class="sc-n">15</div><div class="sc-lbl">מילים</div></div>
+    </div>
+    <div class="pool" id="cat-pool"></div>
+    <div class="cats">
+      <div class="catbox cb-loss" onclick="drop('loss')">
+        <span class="cb-icon">🕯️</span>
+        <div class="cb-title">מילים של אובדן וחורבן</div>
+        <div class="chips" id="ch-loss"></div>
+      </div>
+      <div class="catbox cb-res" onclick="drop('res')">
+        <span class="cb-icon">🦅</span>
+        <div class="cb-title">מילים של חוסן ועמידות</div>
+        <div class="chips" id="ch-res"></div>
+      </div>
+      <div class="catbox cb-hope" onclick="drop('hope')">
+        <span class="cb-icon">🌱</span>
+        <div class="cb-title">מילים של תקווה ובנייה</div>
+        <div class="chips" id="ch-hope"></div>
+      </div>
+    </div>
+    <div class="feedback" id="cat-fb"></div>
+  </div>
+</div>
+
+<script>
+/* ---- DATA ---- */
+const SYN = [
+  ['גַּעְגּוּעִים', 'כִּסּוּפִים'],
+  ['דֶּגֶל',        'נֵס'],
+  ['עֲמִידוּת',     'שְׂרִידוּת'],
+  ['שְׂכוֹל',       'אָבְדָן'],
+  ['אֹמֶץ',         'עֹז'],
+  ['חֻרְבָּן',      'הֶרֶס'],
+  ['אֶבֶל',         'יָגוֹן'],
+  ['לָבִיא',        'אֲרִי'],
+];
+
+const ANT = [
+  ['שִׁיבָה',   'גָּלוּת'],
+  ['יֵאוּשׁ',   'תִּקְוָה'],
+  ['שׁוֹאָה',   'תְּקוּמָה'],
+  ['שִׁכְחָה',  'זִכָּרוֹן'],
+  ['צְמִיחָה',  'גְּדִיעָה'],
+  ['תְּלוּת',   'עַצְמָאוּת'],
+];
+
+const CAT = {
+  loss: ['חורבן', 'אפר', 'שכול', 'גלות', 'שתיקה'],
+  res:  ['עמידות', 'שרידות', 'גבורה', 'לחימה', 'כוח פנימי'],
+  hope: ['ניצן', 'זריחה', 'בנייה', 'קוממיות', 'שיבה'],
+};
+
+/* ---- STATE ---- */
+let synSt = { sel:null, ok:0, err:0 };
+let antSt = { sel:null, ok:0, err:0 };
+let catSt = { sel:null, ok:0, err:0 };
+
+/* ---- NAV ---- */
+function show(i) {
+  [0,1,2].forEach(j => {
+    document.getElementById('s'+j).classList.toggle('show', j===i);
+    document.getElementById('t'+j).classList.toggle('on',   j===i);
+  });
+}
+
+/* ---- HELPERS ---- */
+const shuffle = a => [...a].sort(() => Math.random()-0.5);
+
+function bump(id) {
+  const el = document.getElementById(id);
+  el.classList.add('bump');
+  setTimeout(() => el.classList.remove('bump'), 320);
+}
+
+function showFeedback(fbId, ok, err, total, resetFn) {
+  const fb = document.getElementById(fbId);
+  let cls, msg;
+  if (err === 0) {
+    cls = 'fb-great';
+    msg = `כל הכבוד! ענייתם נכון על כל ${total} הזוגות ללא שגיאה אחת!`;
+  } else if (err <= 2) {
+    cls = 'fb-good';
+    msg = `יפה מאוד! השלמתם עם ${err} שגיאות בלבד. כדאי לחזור על הצמדים שגרמו לקושי.`;
+  } else {
+    cls = 'fb-ok';
+    msg = `השלמתם עם ${err} שגיאות. חזרו על הצמדים שהסבו קושי ונסו שוב!`;
+  }
+  fb.className = 'feedback show ' + cls;
+  fb.innerHTML = `${msg}<br><button class="reset-btn" onclick="${resetFn}()">שחקו שוב</button>`;
+}
+
+/* ---- MATCHING ---- */
+function buildMatch(pairs, gridId, state) {
+  const grid = document.getElementById(gridId);
+  grid.innerHTML = '';
+
+  const shA = shuffle(pairs.map((p,i) => ({t:p[0],i})));
+  const shB = shuffle(pairs.map((p,i) => ({t:p[1],i})));
+
+  const wA = document.createElement('div');
+  const wD = document.createElement('div'); wD.className='dots-col';
+  const wB = document.createElement('div');
+
+  const lA = document.createElement('div'); lA.className='col-top'; lA.textContent='עמודה א';
+  const cA = document.createElement('div'); cA.className='col-cards';
+  wA.appendChild(lA); wA.appendChild(cA);
+
+  const lB = document.createElement('div'); lB.className='col-top'; lB.textContent='עמודה ב';
+  const cB = document.createElement('div'); cB.className='col-cards';
+  wB.appendChild(lB); wB.appendChild(cB);
+
+  pairs.forEach(() => {
+    const d = document.createElement('div'); d.className='dot'; wD.appendChild(d);
+  });
+
+  shA.forEach(item => cA.appendChild(mkCard(item.t,'a',item.i,state,pairs,wD,gridId)));
+  shB.forEach(item => cB.appendChild(mkCard(item.t,'b',item.i,state,pairs,wD,gridId)));
+
+  grid.appendChild(wA); grid.appendChild(wD); grid.appendChild(wB);
+}
+
+function mkCard(text, col, idx, state, pairs, dots, gridId) {
+  const el = document.createElement('div');
+  el.className='card'; el.textContent=text;
+  el.dataset.col=col; el.dataset.idx=idx;
+  el.addEventListener('click', () => onCard(el, col, idx, state, pairs, dots, gridId));
+  return el;
+}
+
+function onCard(el, col, idx, state, pairs, dots, gridId) {
+  if (el.classList.contains('matched')) return;
+  const isSyn = gridId === 'syn-grid';
+
+  if (!state.sel) {
+    if (col !== 'a') return;
+    el.classList.add('sel'); state.sel = el; return;
+  }
+  if (col === 'a') {
+    state.sel.classList.remove('sel');
+    el.classList.add('sel'); state.sel = el; return;
+  }
+
+  const si = parseInt(state.sel.dataset.idx);
+  if (si === idx) {
+    [state.sel, el].forEach(c => { c.classList.remove('sel'); c.classList.add('matched'); });
+    if (dots.children[si]) dots.children[si].classList.add('lit');
+    state.sel = null; state.ok++;
+    const scoreId = isSyn ? 'syn-n' : 'ant-n';
+    document.getElementById(scoreId).textContent = state.ok;
+    bump(scoreId);
+    if (state.ok === pairs.length) {
+      showFeedback(
+        isSyn ? 'syn-fb' : 'ant-fb',
+        state.ok, state.err, pairs.length,
+        isSyn ? 'resetSyn' : 'resetAnt'
+      );
+    }
+  } else {
+    const w = state.sel;
+    state.err++;
+    const errId = isSyn ? 'syn-e' : 'ant-e';
+    document.getElementById(errId).textContent = state.err;
+    bump(errId);
+    w.classList.remove('sel');
+    [w, el].forEach(c => { c.classList.add('error'); });
+    state.sel = null;
+    setTimeout(() => [w, el].forEach(c => c.classList.remove('error')), 500);
+  }
+}
+
+/* ---- CATEGORIZATION ---- */
+function buildCat() {
+  document.getElementById('cat-pool').innerHTML='';
+  ['loss','res','hope'].forEach(k => document.getElementById('ch-'+k).innerHTML='');
+  const all=[];
+  Object.entries(CAT).forEach(([cat,ws]) => ws.forEach(w => all.push({w,cat})));
+  shuffle(all).forEach(({w,cat}) => {
+    const el = document.createElement('div');
+    el.className='pword'; el.textContent=w; el.dataset.cat=cat;
+    el.addEventListener('click', () => {
+      if (el.classList.contains('gone')) return;
+      document.querySelectorAll('.pword.psel').forEach(e=>e.classList.remove('psel'));
+      el.classList.add('psel'); catSt.sel=el;
+    });
+    document.getElementById('cat-pool').appendChild(el);
+  });
+}
+
+function drop(cat) {
+  if (!catSt.sel) return;
+  const correct=catSt.sel.dataset.cat, word=catSt.sel.textContent;
+  const ch=document.getElementById('ch-'+cat);
+  const chip=document.createElement('div'); chip.className='chip'; chip.textContent=word;
+
+  if (cat===correct) {
+    catSt.ok++;
+    document.getElementById('cat-n').textContent=catSt.ok; bump('cat-n');
+    catSt.sel.classList.add('gone','psel'.split('').join(''));
+    catSt.sel.classList.remove('psel'); catSt.sel=null;
+    ch.appendChild(chip);
+    if (catSt.ok===Object.values(CAT).flat().length)
+      showFeedback('cat-fb', catSt.ok, catSt.err, catSt.ok, 'resetCat');
+  } else {
+    catSt.err++;
+    document.getElementById('cat-e').textContent=catSt.err; bump('cat-e');
+    chip.classList.add('wrong');
+    ch.appendChild(chip);
+    catSt.sel.classList.remove('psel'); catSt.sel=null;
+    setTimeout(()=>chip.remove(), 900);
+  }
+}
+
+/* ---- RESETS ---- */
+function resetSyn() {
+  synSt={sel:null,ok:0,err:0};
+  ['syn-n','syn-e'].forEach(id=>document.getElementById(id).textContent='0');
+  document.getElementById('syn-fb').className='feedback';
+  buildMatch(SYN,'syn-grid',synSt);
+}
+function resetAnt() {
+  antSt={sel:null,ok:0,err:0};
+  ['ant-n','ant-e'].forEach(id=>document.getElementById(id).textContent='0');
+  document.getElementById('ant-fb').className='feedback';
+  buildMatch(ANT,'ant-grid',antSt);
+}
+function resetCat() {
+  catSt={sel:null,ok:0,err:0};
+  ['cat-n','cat-e'].forEach(id=>document.getElementById(id).textContent='0');
+  document.getElementById('cat-fb').className='feedback';
+  buildCat();
+}
+
+/* ---- INIT ---- */
+buildMatch(SYN,'syn-grid',synSt);
+buildMatch(ANT,'ant-grid',antSt);
+buildCat();
+</script>
+</body>
+</html>
